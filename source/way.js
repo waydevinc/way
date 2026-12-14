@@ -8,7 +8,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { execFileSync } = require('child_process');
 
-const VERSION = '0.2.2';
+const VERSION = '0.1.1';
 const HOME = path.join(os.homedir(), '.waydev');
 const SELF = path.join(HOME, 'way.js');
 const STATE = path.join(HOME, 'way');
