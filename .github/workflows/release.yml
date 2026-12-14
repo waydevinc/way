@@ -1,0 +1,54 @@
+# Push a tag vX.Y.Z (matching package.json and VERSION in source/way.js) to publish @waydev/way to npm
+# and create a GitHub Release with way.zip. npm auth uses trusted publishing (OIDC), so there's no npm token here;
+# set it up once on npmjs.com: @waydev/way → Settings → Trusted Publisher → GitHub Actions, waydevinc/way, release.yml.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+  id-token: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+
+      # Trusted publishing needs npm 11.5.1 or later.
+      - run: npm install -g npm@latest
+
+      - name: Check versions
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          pkg="$(node -p "require('./package.json').version")"
+          src="$(sed -n "s/^const VERSION = '\(.*\)';$/\1/p" source/way.js)"
+          echo "tag=$tag package.json=$pkg way.js=$src"
+          [ "$tag" = "$pkg" ] && [ "$tag" = "$src" ] || { echo "::error::tag, package.json and way.js VERSION must match"; exit 1; }
+          node --check source/way.js
+          echo "VERSION=$tag" >> "$GITHUB_ENV"
+
+      - name: Build zip
+        run: |
+          mkdir -p dist/way/migrate_turing
+          cp README.md source/way.js source/install.sh source/install.ps1 dist/way/
+          cp migrate_turing/* dist/way/migrate_turing/
+          chmod +x dist/way/install.sh dist/way/migrate_turing/uninstall-turing.sh dist/way/way.js
+          cd dist
+          zip -q -X way.zip way/README.md way/way.js way/install.sh way/install.ps1 way/migrate_turing/UPGRADE-FROM-TURING.md way/migrate_turing/uninstall-turing.sh way/migrate_turing/uninstall-turing.ps1
+          cp way.zip "way-$VERSION.zip"
+
+      - name: Publish to npm
+        run: npm publish --provenance --access public
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/way.zip "dist/way-$VERSION.zip" --title "$GITHUB_REF_NAME" --generate-notes

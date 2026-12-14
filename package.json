@@ -1,0 +1,41 @@
+{
+  "name": "@waydev/way",
+  "version": "0.2.2",
+  "description": "AI vs human line attribution for git commits: writes the WD: trailer that Waydev reads, and sets up Claude Code / OpenCode telemetry",
+  "keywords": [
+    "waydev",
+    "ai",
+    "attribution",
+    "git",
+    "hooks",
+    "claude-code",
+    "opencode",
+    "cursor",
+    "codex",
+    "telemetry"
+  ],
+  "homepage": "https://way.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/waydevinc/way.git"
+  },
+  "bugs": "https://github.com/waydevinc/way/issues",
+  "license": "UNLICENSED",
+  "bin": {
+    "way": "source/way.js"
+  },
+  "files": [
+    "source/way.js",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "prepublishOnly": "node -e \"const v=require('./package.json').version,m=require('fs').readFileSync('source/way.js','utf8').match(/^const VERSION = '([^']+)'/m);if(!m||m[1]!==v){console.error('package.json version '+v+' != way.js VERSION '+(m&&m[1]));process.exit(1)}\"",
+    "version": "node -e \"const fs=require('fs'),v=require('./package.json').version,f='source/way.js';fs.writeFileSync(f,fs.readFileSync(f,'utf8').replace(/^const VERSION = '[^']*';$/m,\\\"const VERSION = '\\\"+v+\\\"';\\\"))\" && git add source/way.js"
+  }
+}
